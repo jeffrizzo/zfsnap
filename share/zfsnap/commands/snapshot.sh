@@ -75,7 +75,28 @@ while [ "$1" ]; do
 
         [ -z ${PREFIX} ] || PREFIX=${PREFIX%%[-]}-
 
-        ZFS_SNAPSHOT="$ZFS_CMD snapshot $ZOPT ${1}@${PREFIX}${CURRENT_DATE}--${TTL}"
+        SNAPSHOT_NAME="${PREFIX}${CURRENT_DATE}--${TTL}"
+
+        # honor com.sun:auto-snapshot=false on the dataset (and, with -r, its descendants)
+        DATASETS=`$ZFS_CMD list -H -o name,com.sun:auto-snapshot -t filesystem,volume $ZOPT "$1"` || Fatal "Unable to list '$1'!"
+        if FilterAutoSnapshot "$DATASETS"; then
+            if IsTrue "$VERBOSE" || IsTrue "$DRY_RUN"; then
+                for DATASET in $AUTOSNAP_EXCLUDED; do
+                    printf '%s ... SKIPPED (com.sun:auto-snapshot=false)\n' "$DATASET"
+                done
+            fi
+            [ -z "$RETVAL" ] && shift && continue
+
+            # A recursive snapshot can't skip children, so name each included
+            # dataset instead; one `zfs snapshot` call keeps it atomic.
+            ZFS_SNAPSHOT="$ZFS_CMD snapshot"
+            for DATASET in $RETVAL; do
+                ZFS_SNAPSHOT="$ZFS_SNAPSHOT ${DATASET}@${SNAPSHOT_NAME}"
+            done
+        else
+            ZFS_SNAPSHOT="$ZFS_CMD snapshot $ZOPT ${1}@${SNAPSHOT_NAME}"
+        fi
+
         if IsFalse "$DRY_RUN"; then
             if $ZFS_SNAPSHOT >&2; then
                 IsTrue $VERBOSE && printf '%s ... DONE\n' "$ZFS_SNAPSHOT"

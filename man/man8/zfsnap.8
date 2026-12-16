@@ -186,6 +186,31 @@ Verbose output.
 .It Fl z
 Round snapshot creation time down to 00 seconds.
 .El
+.Pp
+Datasets whose
+.Sy com.sun:auto-snapshot
+user property is
+.Sy false
+are not snapshotted, whether named directly or reached through
+.Fl r .
+The property is inherited as usual, so setting it on a dataset also excludes
+its descendants unless one of them sets it back to
+.Sy true .
+Datasets where the property is unset or has any other value are snapshotted.
+When
+.Fl r
+is given and a descendant is excluded,
+.Nm
+names each remaining dataset in a single
+.Nm zfs Cm snapshot
+command instead of using
+.Nm zfs Cm snapshot Fl r ,
+so the snapshots are still created atomically.
+.Nm Cm destroy
+ignores the property, so existing snapshots of an excluded dataset still
+expire.
+.Pp
+.Dl zfs set com.sun:auto-snapshot=false zpool/tmp
 .
 .Sh TTL SYNTAX
 The Time\[hy]To\[hy]Live

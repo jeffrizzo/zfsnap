@@ -215,6 +215,33 @@ FSExists() {
     return 1
 }
 
+# Accepts newline-separated "name<TAB>value" pairs, where value is the
+# dataset's com.sun:auto-snapshot property (as from `zfs list -H -o
+# name,com.sun:auto-snapshot`). A dataset is excluded when the value is
+# "false" (case-insensitive); unset ("-") or any other value is included.
+# Sets RETVAL to the space-separated names of included datasets and
+# AUTOSNAP_EXCLUDED to the space-separated names of excluded datasets.
+# Returns 0 if any dataset was excluded, 1 otherwise.
+FilterAutoSnapshot() {
+    # assign separately; some shells field-split `local var=...`, eating the tab
+    local tab name value
+    tab=`printf '\t'`
+    RETVAL=''
+    AUTOSNAP_EXCLUDED=''
+
+    while IFS="$tab" read -r name value; do
+        [ -n "$name" ] || continue
+        case "$value" in
+            [Ff][Aa][Ll][Ss][Ee]) AUTOSNAP_EXCLUDED="${AUTOSNAP_EXCLUDED:+$AUTOSNAP_EXCLUDED }$name";;
+            *) RETVAL="${RETVAL:+$RETVAL }$name";;
+        esac
+    done << EOF
+$1
+EOF
+
+    [ -n "$AUTOSNAP_EXCLUDED" ]
+}
+
 # Returns 0 if argument is an integer
 IsInt() {
     [ -z "${1##*[!0-9]*}" ] && return 1 || return 0

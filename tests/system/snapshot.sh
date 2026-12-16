@@ -57,4 +57,27 @@ do
 done
 DestroySnap "$DATASET@$TEST_DATE--1m"
 
+TEST_DATE="2020-03-01_10.00.00"
+set -- $TEST_SUBDATASETS
+EXCLUDED_SUBDS="$1"
+shift
+INCLUDED_SUBDS="$*"
+
+echo ""
+echo "Recursive snapshot (-r) skips com.sun:auto-snapshot=false"
+ItReturns "$zfs set com.sun:auto-snapshot=false $DATASET/$EXCLUDED_SUBDS" 0
+ItReturns "CURRENT_DATE=$TEST_DATE $zfsnap snapshot -r $DATASET 2> /dev/null" 0
+VerifySnapNotExists "$DATASET/$EXCLUDED_SUBDS@$TEST_DATE--1m"
+for subds in $INCLUDED_SUBDS
+do
+	DestroySnap "$DATASET/$subds@$TEST_DATE--1m"
+done
+DestroySnap "$DATASET@$TEST_DATE--1m"
+
+echo ""
+echo "Non-recursive snapshot skips com.sun:auto-snapshot=false"
+ItReturns "CURRENT_DATE=$TEST_DATE $zfsnap snapshot $DATASET/$EXCLUDED_SUBDS 2> /dev/null" 0
+VerifySnapNotExists "$DATASET/$EXCLUDED_SUBDS@$TEST_DATE--1m"
+ItReturns "$zfs inherit com.sun:auto-snapshot $DATASET/$EXCLUDED_SUBDS" 0
+
 ExitTests
