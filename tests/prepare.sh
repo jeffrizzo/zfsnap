@@ -15,7 +15,7 @@ if ! $zfs list -H $DATASET
 then
 	if ! zfs list -H $TEST_POOL
 	then
-		dd if=/dev/zero of=/tmp/tpool bs=1M count=256 || exit 1
+		dd if=/dev/zero of=/tmp/tpool bs=1m count=256 || exit 1
 		zpool create tpool /tmp/tpool || exit 1
 		zpool list -v tpool || exit 1
 	fi
